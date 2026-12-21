@@ -525,16 +525,34 @@
     const wall = document.getElementById('meme-wall');
     if (!wall) return;
     const unlocked = (window.BRAINROT_UPGRADES || []).filter((u) => (helperCounts[u.id] || 0) > 0);
-    const hash = unlocked.map((u) => `${u.id}:${helperCounts[u.id]}`).join(',');
-    if (hash === lastWallHash) return;
-    lastWallHash = hash;
+    const idHash = unlocked.map((u) => u.id).join(',');
 
     if (!unlocked.length) {
+      lastWallHash = '';
       wall.hidden = true;
       wall.innerHTML = '';
       return;
     }
     wall.hidden = false;
+
+    if (idHash === lastWallHash) {
+      // Update counts in place with zero DOM teardown or scroll shift!
+      wall.querySelectorAll('.meme-sticker').forEach((el) => {
+        const cnt = helperCounts[el.dataset.memeId] || 1;
+        let badge = el.querySelector('.meme-sticker-cnt');
+        if (cnt > 1) {
+          if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'meme-sticker-cnt';
+            el.appendChild(badge);
+          }
+          badge.textContent = `×${cnt}`;
+        }
+      });
+      return;
+    }
+    lastWallHash = idHash;
+
     // Show up to 18 real meme photo stickers cleanly tiled in a compact meme strip!
     const show = unlocked.slice(-18).reverse();
     wall.innerHTML = show.map((u, idx) => {

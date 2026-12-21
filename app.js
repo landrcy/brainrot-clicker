@@ -243,15 +243,22 @@
 
     WIDGETS.syncFromState(state.owned, state.forceAllWidgets);
     saveState();
-    renderShop();
     updateUI();
     syncLeaderboard(false);
   }
+
+  // Prevent iOS/browser double-tap zoom or selection jump on rapid clicking
+  document.addEventListener('dblclick', (e) => {
+    if (e.target && e.target.closest && e.target.closest('button, canvas, .meme-sticker')) {
+      e.preventDefault();
+    }
+  }, { passive: false });
 
   // ==================== RENDER SHOP & UI ====================
   function renderShop() {
     const list = document.getElementById('shop-list');
     if (!list) return;
+    const prevScroll = list.scrollTop;
     list.innerHTML = '';
 
     const visible = UPGRADES.filter((u) => {
@@ -277,19 +284,20 @@
         <div class="upg-info">
           <div class="upg-name-row">
             <span class="upg-name">#${u.num} ${u.name}</span>
-            ${count > 0 ? `<span class="upg-count">×${count}</span>` : ''}
+            <span class="upg-count" ${count > 0 ? '' : 'hidden'}>×${count}</span>
           </div>
           <div class="upg-desc">${u.desc}</div>
           <div class="upg-stats">${statParts.join(' · ')}</div>
         </div>
         <div class="upg-cost-col">
           <div class="upg-cost">${fmt(q.cost)}</div>
-          ${q.qty > 1 ? `<div class="upg-qty-tag">+${q.qty}</div>` : ''}
+          <div class="upg-qty-tag" ${q.qty > 1 ? '' : 'hidden'}>+${q.qty}</div>
         </div>
       `;
       btn.addEventListener('click', () => buyUpgrade(u.id));
       list.appendChild(btn);
     }
+    list.scrollTop = prevScroll;
   }
 
   function updateShopAffordability() {
@@ -297,15 +305,21 @@
     btns.forEach((btn) => {
       const u = UPGRADES.find((x) => x.id === btn.dataset.id);
       if (!u) return;
+      const count = state.owned[u.id] || 0;
       const q = getBulkQuote(u);
       btn.disabled = !q.affordable;
+      btn.classList.toggle('is-owned', count > 0);
+      const cntEl = btn.querySelector('.upg-count');
+      if (cntEl) {
+        cntEl.hidden = count <= 0;
+        if (count > 0) cntEl.textContent = `×${count}`;
+      }
       const costEl = btn.querySelector('.upg-cost');
       if (costEl) costEl.textContent = fmt(q.cost);
       const qtyEl = btn.querySelector('.upg-qty-tag');
-      if (q.qty > 1) {
-        if (qtyEl) qtyEl.textContent = `+${q.qty}`;
-      } else if (qtyEl) {
-        qtyEl.remove();
+      if (qtyEl) {
+        qtyEl.hidden = q.qty <= 1;
+        if (q.qty > 1) qtyEl.textContent = `+${q.qty}`;
       }
     });
   }
