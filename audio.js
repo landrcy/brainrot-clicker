@@ -1,11 +1,37 @@
 /* ==========================================================================
-   BRAINROT CLICKER — Synthesized WebAudio Brainrot SFX Engine
+   BRAINROT CLICKER — Real Meme MP3 Soundboard + WebAudio Polyphonic Engine
+   Plays real bundled MP3 clips (IShowSpeed barking, Vine Boom, Metal Pipe,
+   Tung Tung Tung Sahur, Bruh, Rizz, Chicken Jockey, John Pork, etc.) with
+   pitch control and instant WebAudio fallback!
    ========================================================================== */
 
 (() => {
+  const CLIP_FILES = {
+    speed_bark: 'sfx/speed_bark.mp3',
+    speed_bark2: 'sfx/speed_bark2.mp3',
+    vine_boom: 'sfx/vine_boom.mp3',
+    metal_pipe: 'sfx/metal_pipe.mp3',
+    bruh: 'sfx/bruh.mp3',
+    rizz: 'sfx/rizz.mp3',
+    tung_tung: 'sfx/tung_tung.mp3',
+    bonk: 'sfx/bonk.mp3',
+    airhorn: 'sfx/airhorn.mp3',
+    john_pork: 'sfx/john_pork.mp3',
+    chicken_jockey: 'sfx/chicken_jockey.mp3',
+    slurp: 'sfx/slurp.mp3',
+    coin: 'sfx/coin.mp3',
+    fart: 'sfx/fart.mp3',
+    slip: 'sfx/slip.mp3',
+    lego: 'sfx/lego.mp3',
+  };
+
   let ctx = null;
   let muted = false;
   let lastPop = 0;
+  let lastClipAt = {};
+  const decodedBuffers = {};
+  const loadingBuffers = {};
+  let barkToggle = 0;
 
   function ensure() {
     if (muted) return null;
@@ -22,6 +48,63 @@
     }
   }
 
+  function loadBuffer(key) {
+    if (decodedBuffers[key] || loadingBuffers[key] || !CLIP_FILES[key]) return;
+    const c = ensure();
+    if (!c) return;
+    loadingBuffers[key] = fetch(CLIP_FILES[key])
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((ab) => (ab ? c.decodeAudioData(ab) : null))
+      .then((buf) => {
+        if (buf) decodedBuffers[key] = buf;
+      })
+      .catch(() => {})
+      .finally(() => {
+        delete loadingBuffers[key];
+      });
+  }
+
+  function preloadCore() {
+    ['bonk', 'speed_bark', 'vine_boom', 'coin', 'bruh', 'metal_pipe', 'tung_tung', 'rizz', 'slurp'].forEach(loadBuffer);
+  }
+
+  function playClip(key, vol = 0.52, rate = 1.0, minGapMs = 110, fallbackFn = null) {
+    if (muted) return;
+    const now = performance.now();
+    if (minGapMs > 0 && now - (lastClipAt[key] || 0) < minGapMs) return;
+    lastClipAt[key] = now;
+
+    const c = ensure();
+    if (c && decodedBuffers[key]) {
+      try {
+        const src = c.createBufferSource();
+        src.buffer = decodedBuffers[key];
+        src.playbackRate.value = Math.max(0.55, Math.min(2.2, rate));
+        const g = c.createGain();
+        g.gain.value = vol;
+        src.connect(g).connect(c.destination);
+        src.start(0);
+        return;
+      } catch (_) {}
+    }
+
+    // Trigger WebAudio decode for next time + play immediately via HTMLAudio element
+    loadBuffer(key);
+    if (CLIP_FILES[key]) {
+      try {
+        const a = new Audio(CLIP_FILES[key]);
+        a.volume = Math.min(1, vol);
+        a.playbackRate = Math.max(0.55, Math.min(2.2, rate));
+        a.play().catch(() => {
+          if (fallbackFn) fallbackFn();
+        });
+        return;
+      } catch (_) {}
+    }
+    if (fallbackFn) fallbackFn();
+  }
+
+  // ---- Synthesized WebAudio helpers & crisp micro-SFX ----
   function tone(c, f0, f1, dur, vol, type = 'sine', delay = 0) {
     const t = c.currentTime + delay;
     const o = c.createOscillator();
@@ -30,7 +113,7 @@
     o.frequency.setValueAtTime(f0, t);
     if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(0.0008, t);
-    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.2));
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.014, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
     o.connect(g).connect(c.destination);
     o.start(t);
@@ -56,7 +139,26 @@
     src.start(t);
   }
 
+  function synthBonk(rate = 1) {
+    const c = ensure();
+    if (!c) return;
+    tone(c, 220 * rate, 92 * rate, 0.1, 0.12, 'triangle');
+    tone(c, 480 * rate, 160 * rate, 0.06, 0.07, 'sine');
+  }
+
+  function synthBoom() {
+    const c = ensure();
+    if (!c) return;
+    tone(c, 150, 34, 0.45, 0.24, 'sine');
+    tone(c, 92, 28, 0.35, 0.14, 'triangle');
+    noise(c, 0.2, 600, 110, 0.11);
+  }
+
   window.RotAudio = {
+    unlock() {
+      ensure();
+      preloadCore();
+    },
     setMuted(m) { muted = Boolean(m); },
     isMuted() { return muted; },
 
@@ -64,60 +166,125 @@
       const c = ensure();
       if (!c) return;
       const now = performance.now();
-      if (now - lastPop < 28) return;
+      if (now - lastPop < 24) return;
       lastPop = now;
-      const base = 360 + Math.min(280, stim * 2.5) + Math.random() * 55;
-      tone(c, base, base * 1.45, 0.065, 0.08, 'triangle');
+      const base = 360 + Math.min(300, stim * 2.6) + Math.random() * 50;
+      tone(c, base, base * 1.48, 0.06, 0.085, 'triangle');
+      if (Object.keys(decodedBuffers).length === 0) preloadCore();
     },
 
-    // Wooden bat BONK for Tung Tung Tung Sahur!
-    bonk() {
-      const c = ensure();
-      if (!c) return;
-      tone(c, 220, 92, 0.11, 0.12, 'triangle');
-      tone(c, 480, 160, 0.06, 0.07, 'sine');
+    // Accelerating wooden bat BONK for Tung Tung Tung Sahur!
+    bonk(rate = 1.0) {
+      playClip('bonk', 0.32, rate, 85, () => synthBonk(rate));
     },
 
-    // Vine / Costco BOOM bass drop!
-    boom() {
-      const c = ensure();
-      if (!c) return;
-      tone(c, 150, 34, 0.45, 0.24, 'sine');
-      tone(c, 92, 28, 0.35, 0.14, 'triangle');
-      noise(c, 0.2, 600, 110, 0.11);
+    tungChant() {
+      playClip('tung_tung', 0.56, 1.0, 1400, () => synthBonk(1.0));
     },
 
-    // Crisp ASMR soap crunch
-    crunch() {
-      const c = ensure();
-      if (!c) return;
-      noise(c, 0.07, 2800, 5600, 0.05);
-    },
-
-    // Upgrade buy cha-ching
-    buy() {
-      const c = ensure();
-      if (!c) return;
-      tone(c, 523.25, 523.25, 0.11, 0.10, 'triangle', 0);
-      tone(c, 659.25, 659.25, 0.13, 0.10, 'triangle', 0.05);
-      tone(c, 1046.5, 1046.5, 0.24, 0.11, 'sine', 0.10);
-    },
-
-    // John Pork incoming FaceTime ringtone!
-    ringtone() {
-      const c = ensure();
-      if (!c) return;
-      [660, 880, 784, 880, 660].forEach((f, i) => {
-        tone(c, f, f, 0.11, 0.07, 'sine', i * 0.12);
+    // REAL IShowSpeed barking audio!
+    speedBark() {
+      barkToggle = (barkToggle + 1) % 2;
+      const clip = barkToggle === 0 ? 'speed_bark' : 'speed_bark2';
+      playClip(clip, 0.58, 0.96 + Math.random() * 0.1, 1600, () => {
+        const c = ensure();
+        if (!c) return;
+        tone(c, 320, 150, 0.13, 0.16, 'sawtooth', 0);
+        noise(c, 0.12, 950, 360, 0.14, 0);
+        tone(c, 360, 170, 0.13, 0.16, 'sawtooth', 0.16);
+        noise(c, 0.12, 1050, 420, 0.14, 0.16);
       });
     },
 
-    // Jackpot / Rebirth fanfare
+    boom() {
+      playClip('vine_boom', 0.58, 0.95 + Math.random() * 0.08, 120, synthBoom);
+    },
+
+    metalPipe() {
+      playClip('metal_pipe', 0.45, 1.0, 260, synthBoom);
+    },
+
+    bruh() {
+      playClip('bruh', 0.62, 1.0, 220, synthBoom);
+    },
+
+    rizz() {
+      playClip('rizz', 0.5, 1.0, 600, () => {});
+    },
+
+    airhorn() {
+      playClip('airhorn', 0.44, 1.0, 400, () => {});
+    },
+
+    chickenJockey() {
+      playClip('chicken_jockey', 0.58, 1.0, 800, synthBoom);
+    },
+
+    slurp() {
+      playClip('slurp', 0.48, 1.0, 300, () => {});
+    },
+
+    coin() {
+      playClip('coin', 0.44, 1.0 + Math.random() * 0.12, 90, () => {
+        const c = ensure();
+        if (c) tone(c, 987, 1318, 0.12, 0.08, 'sine');
+      });
+    },
+
+    fart() {
+      playClip('fart', 0.52, 1.0, 300, synthBoom);
+    },
+
+    slip() {
+      playClip('slip', 0.44, 1.0, 220, () => {});
+    },
+
+    lego() {
+      playClip('lego', 0.46, 1.0, 220, () => {});
+    },
+
+    crunch() {
+      const c = ensure();
+      if (!c) return;
+      noise(c, 0.075, 2900, 5800, 0.06);
+    },
+
+    ringtone() {
+      playClip('john_pork', 0.48, 1.0, 1800, () => {
+        const c = ensure();
+        if (!c) return;
+        [660, 880, 784, 880, 660].forEach((f, i) => tone(c, f, f, 0.11, 0.07, 'sine', i * 0.12));
+      });
+    },
+
+    playByName(name) {
+      if (!name) return;
+      if (name === 'crunch') return this.crunch();
+      if (name === 'speed_bark') return this.speedBark();
+      if (name === 'tung_tung') return this.tungChant();
+      if (name === 'vine_boom') return this.boom();
+      if (name === 'john_pork') return this.ringtone();
+      if (CLIP_FILES[name]) {
+        playClip(name, 0.5, 1.0, 140, synthBoom);
+      }
+    },
+
+    buy(sfxName = null) {
+      const c = ensure();
+      if (c) {
+        tone(c, 523.25, 523.25, 0.09, 0.08, 'triangle', 0);
+        tone(c, 659.25, 659.25, 0.11, 0.08, 'triangle', 0.045);
+        tone(c, 1046.5, 1046.5, 0.2, 0.09, 'sine', 0.09);
+      }
+      if (sfxName) this.playByName(sfxName);
+    },
+
     jackpot() {
+      playClip('airhorn', 0.44, 1.0, 300, () => {});
       const c = ensure();
       if (!c) return;
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-        tone(c, f, f, 0.35, 0.10, 'triangle', i * 0.06);
+        tone(c, f, f, 0.32, 0.09, 'triangle', i * 0.055);
       });
     },
   };

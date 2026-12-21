@@ -1010,6 +1010,299 @@ body[data-rot-tier="5"] .admin-btn.is-danger {
 }
 
 /* ==========================================================================
+   V2 REAL MEME WALL, SHOP THUMBNAILS, SOUNDBOARD, REELS PHOTOS & HYPE CHAT
+   ========================================================================== */
+
+.jp-avatar {
+  overflow: hidden;
+  padding: 0;
+}
+.jp-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Real Meme Sticker Collage Strip (Replaces Floating Eyeball Circles!) */
+.meme-wall {
+  position: relative;
+  z-index: 6;
+  width: min(860px, 100%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 4px 2px;
+}
+
+.meme-sticker {
+  position: relative;
+  appearance: none;
+  border: 2px solid var(--col, rgba(255, 255, 255, 0.35));
+  background: #111118;
+  padding: 0;
+  width: 58px;
+  height: 58px;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transform: rotate(var(--tilt, 0deg));
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
+}
+
+.meme-sticker:hover {
+  transform: rotate(0deg) scale(1.16);
+  z-index: 4;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55);
+}
+
+.meme-sticker.is-popped {
+  transform: scale(1.26) rotate(4deg);
+}
+
+.meme-sticker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.meme-sticker-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
+  color: #ffffff;
+  font-family: Impact, 'Outfit', sans-serif;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  padding: 6px 2px 2px;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meme-sticker-cnt {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: rgba(15, 14, 24, 0.88);
+  color: #fde047;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 5px;
+}
+
+/* Real Meme Thumbnails in Shop */
+.upg-item {
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+}
+
+.upg-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--u-col, var(--border));
+  background: #14141d;
+  flex-shrink: 0;
+}
+
+.upg-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.upg-cost-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.upg-qty-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.shop-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.buy-qty-row {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.qty-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.qty-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* 8-Pad Live Real Meme Soundboard Widget */
+.sb-grid {
+  height: 124px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  background: #100e1c;
+}
+
+.sb-pad {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(145deg, #221d38, #161326);
+  color: #f8fafc;
+  border-radius: 7px;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 2px 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease;
+}
+
+.sb-pad:hover {
+  border-color: #facc15;
+  background: linear-gradient(145deg, #322754, #1e1934);
+}
+
+.sb-pad:active,
+.sb-pad.is-fired {
+  transform: scale(0.92);
+  background: #ec4899;
+  border-color: #fde047;
+  color: #ffffff;
+}
+
+/* Real Meme Photos inside Mini Reels */
+.shorts-wrap {
+  cursor: pointer;
+  padding: 6px 8px 8px;
+}
+
+.short-prog {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.short-prog-fill {
+  height: 100%;
+  width: 100%;
+  background: #ef4444;
+  transform-origin: left;
+  animation: shortBar 5.5s linear infinite;
+}
+
+@keyframes shortBar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.short-media {
+  width: 58px;
+  height: 58px;
+  margin: 4px auto 2px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.short-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* W Chat Hype Train + Streamer Badges */
+.wchat-hype {
+  background: linear-gradient(90deg, #581c87, #be185d);
+  color: #fef08a;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  padding: 3px 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wchat-hype-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+#wchat-hype-fill {
+  height: 100%;
+  width: 42%;
+  background: linear-gradient(90deg, #fde047, #38bdf8);
+  transition: width 0.2s linear;
+}
+
+#widget-chat .wchat-feed {
+  height: 105px;
+}
+
+.wchat-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 800;
+  padding: 0 3px;
+  border-radius: 3px;
+  margin-right: 4px;
+  color: #fff;
+}
+.wchat-badge.b-mod { background: #16a34a; }
+.wchat-badge.b-vip { background: #db2777; }
+.wchat-badge.b-sub { background: #7c3aed; }
+
+/* ==========================================================================
    MOBILE RESPONSIVENESS (390x844 Zero Overflow!)
    ========================================================================== */
 
@@ -1036,14 +1329,24 @@ body[data-rot-tier="5"] .admin-btn.is-danger {
 }
 
 @media (max-width: 460px) {
+  .meme-sticker {
+    width: 46px;
+    height: 46px;
+  }
   .stim-dock {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
   }
   .stim-canvas,
   .shorts-wrap,
-  .wchat-feed {
+  .sb-grid {
     height: 102px;
+  }
+  #widget-chat .wchat-feed {
+    height: 83px;
+  }
+  .sb-pad {
+    font-size: 9.5px;
   }
   .stim-card-head {
     padding: 4px 7px;

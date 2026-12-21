@@ -4,24 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Brainrot Clicker</title>
-  <meta name="description" content="Starts as one plain button on a white screen. Escalates into 50 real 2024–2026 brainrot memes, Tung Tung Tung Sahur, IShowSpeed, Subway Surfers, Soap Cutting, Mukbang, Mini Shorts, Live Leaderboard & Secret Admin Panel." />
+  <meta name="description" content="Starts as one plain button on a white screen. Escalates into 50 real memes, accelerating Tung Tung Tung Sahur, barking IShowSpeed, 11 live stimulation widgets, real meme soundboard & live leaderboard." />
   <meta name="theme-color" content="#ffffff" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Outfit:wght@500;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=1" />
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body data-rot-tier="0">
-  <!-- Full-Stage 60fps Helpers & Particles Canvas -->
+  <!-- Full-Stage 60fps High-Detail Helpers & Particles Canvas -->
   <canvas id="stage-canvas" aria-hidden="true"></canvas>
 
-  <!-- Bouncing DVD Logo (Unlocked by Upgrade #20) -->
+  <!-- Bouncing DVD Logo (Unlocked by Upgrade #22) -->
   <div id="dvd-floater" class="dvd-floater" hidden aria-hidden="true">DVD</div>
 
-  <!-- Incoming John Pork FaceTime Call (Unlocked by Upgrade #14) -->
+  <!-- Incoming John Pork FaceTime Call (Real John Pork Photo!) -->
   <div id="john-pork-call" class="john-pork-call" hidden role="alertdialog" aria-label="John Pork is calling">
     <div class="jp-head">
-      <div class="jp-avatar">🐷</div>
+      <div class="jp-avatar"><img src="memes/john-pork.jpg" alt="John Pork" /></div>
       <div>
         <div style="font-weight:900;font-size:15px;">John Pork</div>
         <div style="font-size:11.5px;opacity:0.75;">FaceTime Video · Calling…</div>
@@ -33,7 +33,7 @@
     </div>
   </div>
 
-  <!-- Top HUD Bar (Revealed once you hit 10 Brainrot) -->
+  <!-- Top HUD Bar (Revealed once you hit 15 Brainrot) -->
   <header id="hud-bar" class="hud-bar" hidden>
     <div class="hud-brand">
       <h1 class="hud-title">🧠 Brainrot Clicker</h1>
@@ -64,21 +64,38 @@
       <button type="button" id="rot-btn" class="rot-btn">Click me</button>
       <div id="rot-toast" class="rot-toast" aria-live="polite"></div>
 
-      <!-- Live Stimulation Widgets Dock (Unlocks gradually as you buy upgrades!) -->
+      <!-- Real Meme Sticker Collage Strip (Replaces Floating Eyeball Circles!) -->
+      <div id="meme-wall" class="meme-wall" hidden aria-label="Unlocked Memes Wall"></div>
+
+      <!-- 11 Live Stimulation Widgets Dock -->
       <div id="stim-dock" class="stim-dock" hidden>
         <div id="widget-soap" class="stim-card" hidden>
-          <div class="stim-card-head"><span>🧼 Soap ASMR</span><span><i class="live-dot"></i>LIVE</span></div>
-          <canvas id="cv-soap" class="stim-canvas" width="220" height="112"></canvas>
+          <div class="stim-card-head"><span>🧼 3D Soap ASMR</span><span><i class="live-dot"></i>LIVE</span></div>
+          <canvas id="cv-soap" class="stim-canvas" width="240" height="124"></canvas>
         </div>
 
         <div id="widget-mukbang" class="stim-card" hidden>
-          <div class="stim-card-head"><span>🍜 2x Spicy Mukbang</span><span><i class="live-dot"></i>ASMR</span></div>
-          <canvas id="cv-mukbang" class="stim-canvas" width="220" height="112"></canvas>
+          <div class="stim-card-head"><span>🍜 2x Spicy Mukbang</span><span><i class="live-dot"></i>TAP SLURP</span></div>
+          <canvas id="cv-mukbang" class="stim-canvas" width="240" height="124"></canvas>
+        </div>
+
+        <div id="widget-soundboard" class="stim-card" hidden>
+          <div class="stim-card-head"><span>🔊 Meme Soundboard</span><span>REAL SFX</span></div>
+          <div class="sb-grid">
+            <button type="button" class="sb-pad" data-sb-sfx="speed_bark">🐶 Bark</button>
+            <button type="button" class="sb-pad" data-sb-sfx="vine_boom">💥 Boom</button>
+            <button type="button" class="sb-pad" data-sb-sfx="metal_pipe">🔧 Pipe</button>
+            <button type="button" class="sb-pad" data-sb-sfx="bruh">🗿 Bruh</button>
+            <button type="button" class="sb-pad" data-sb-sfx="rizz">😎 Rizz</button>
+            <button type="button" class="sb-pad" data-sb-sfx="tung_tung">🪵 Tung</button>
+            <button type="button" class="sb-pad" data-sb-sfx="chicken_jockey">🐔 Jockey</button>
+            <button type="button" class="sb-pad" data-sb-sfx="fart">💨 Reverb</button>
+          </div>
         </div>
 
         <div id="widget-subway" class="stim-card" hidden>
           <div class="stim-card-head"><span>🏃 Subway Split</span><span>TAP COIN</span></div>
-          <canvas id="cv-subway" class="stim-canvas" width="220" height="112"></canvas>
+          <canvas id="cv-subway" class="stim-canvas" width="240" height="124"></canvas>
         </div>
 
         <div id="widget-shorts" class="stim-card" hidden>
@@ -92,51 +109,74 @@
           <div id="shorts-content" class="shorts-wrap"></div>
         </div>
 
+        <div id="widget-mcparkour" class="stim-card" hidden>
+          <div class="stim-card-head"><span>⛏️ MC Parkour</span><span>REDDIT BG</span></div>
+          <canvas id="cv-mcparkour" class="stim-canvas" width="240" height="124"></canvas>
+        </div>
+
         <div id="widget-sand" class="stim-card" hidden>
-          <div class="stim-card-head"><span>🌈 Kinetic Sand</span><span>SLICE</span></div>
-          <canvas id="cv-sand" class="stim-canvas" width="220" height="112"></canvas>
+          <div class="stim-card-head"><span>🌈 Kinetic Sand</span><span>HOT KNIFE</span></div>
+          <canvas id="cv-sand" class="stim-canvas" width="240" height="124"></canvas>
+        </div>
+
+        <div id="widget-gtaramp" class="stim-card" hidden>
+          <div class="stim-card-head"><span>🏎️ GTA 5 Mega Ramp</span><span>250 MPH</span></div>
+          <canvas id="cv-gtaramp" class="stim-canvas" width="240" height="124"></canvas>
         </div>
 
         <div id="widget-press" class="stim-card" hidden>
           <div class="stim-card-head"><span>🗜️ 1000T Press</span><span>CRUSH</span></div>
-          <canvas id="cv-press" class="stim-canvas" width="220" height="112"></canvas>
+          <canvas id="cv-press" class="stim-canvas" width="240" height="124"></canvas>
+        </div>
+
+        <div id="widget-rugclean" class="stim-card" hidden>
+          <div class="stim-card-head"><span>🧼 Rug Clean ASMR</span><span>TAP WASH</span></div>
+          <canvas id="cv-rugclean" class="stim-canvas" width="240" height="124"></canvas>
         </div>
 
         <div id="widget-chat" class="stim-card" hidden>
           <div class="stim-card-head"><span>💬 W Chat</span><span><i class="live-dot"></i>67K</span></div>
+          <div class="wchat-hype"><span>HYPE TRAIN LVL 7</span><div class="wchat-hype-bar"><div id="wchat-hype-fill"></div></div></div>
           <div id="wchat-feed" class="wchat-feed"></div>
         </div>
       </div>
     </section>
 
-    <!-- Right Shop Sidebar (50 Real Brainrot Memes!) -->
+    <!-- Right Shop Sidebar (50 Real Memes!) -->
     <aside id="shop-panel" class="shop-panel" hidden aria-label="50 Brainrot Upgrades">
       <div class="shop-head">
         <div class="shop-head-top">
-          <h2 class="shop-title">50 Brainrot Upgrades</h2>
-          <span id="shop-progress" class="shop-progress">0/50 Unlocked</span>
+          <h2 class="shop-title">50 Real Meme Upgrades</h2>
+          <span id="shop-progress" class="shop-progress">0/50</span>
         </div>
-        <div class="shop-cats">
-          <button type="button" class="shop-cat active" data-cat="all">All (50)</button>
-          <button type="button" class="shop-cat" data-cat="italian">Italian</button>
-          <button type="button" class="shop-cat" data-cat="stim">Widgets</button>
-          <button type="button" class="shop-cat" data-cat="streamer">Streamers</button>
-          <button type="button" class="shop-cat" data-cat="viral">Viral</button>
-          <button type="button" class="shop-cat" data-cat="slang">Slang</button>
+        <div class="shop-controls">
+          <div class="shop-cats">
+            <button type="button" class="shop-cat active" data-cat="all">All</button>
+            <button type="button" class="shop-cat" data-cat="italian">Italian</button>
+            <button type="button" class="shop-cat" data-cat="stim">Widgets</button>
+            <button type="button" class="shop-cat" data-cat="streamer">Streamers</button>
+            <button type="button" class="shop-cat" data-cat="viral">Viral</button>
+            <button type="button" class="shop-cat" data-cat="classic">Classic</button>
+          </div>
+          <div class="buy-qty-row" role="group" aria-label="Buy amount">
+            <button type="button" class="qty-btn active" data-qty="1">1×</button>
+            <button type="button" class="qty-btn" data-qty="5">5×</button>
+            <button type="button" class="qty-btn" data-qty="max">MAX</button>
+          </div>
         </div>
       </div>
       <div id="shop-list" class="shop-list"></div>
     </aside>
   </main>
 
-  <!-- Breaking Rot News Ticker (Unlocked by Upgrade #30) -->
+  <!-- Breaking Rot News Ticker (Unlocked by Upgrade #34) -->
   <div id="rot-ticker" class="rot-ticker" hidden>
     <div class="rot-ticker-badge">BREAKING</div>
     <div id="rot-ticker-track" class="rot-ticker-track"></div>
   </div>
 
   <!-- Secret Admin Trigger (Tap 5× rapidly on Phone OR press ` on PC!) -->
-  <button type="button" id="secret-ver-btn" class="secret-ver-btn" aria-label="Version 1.0">v1.0</button>
+  <button type="button" id="secret-ver-btn" class="secret-ver-btn" aria-label="Version 2.0">v2.0</button>
 
   <!-- ==================== LIVE GLOBAL LEADERBOARD MODAL ==================== -->
   <div id="lb-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Live Global Leaderboard">
@@ -157,7 +197,7 @@
       <div class="lb-sort-row">
         <button type="button" class="shop-cat active" data-lb-sort="score">Top Brainrot</button>
         <button type="button" class="shop-cat" data-lb-sort="bps">Top BPS</button>
-        <button type="button" class="shop-cat" data-lb-sort="unlocked">Most Upgrades</button>
+        <button type="button" class="shop-cat" data-lb-sort="unlocked">Most Memes</button>
       </div>
 
       <div class="lb-table-wrap">
@@ -168,7 +208,7 @@
               <th>Player</th>
               <th>Total</th>
               <th>BPS</th>
-              <th>Rot</th>
+              <th>Memes</th>
             </tr>
           </thead>
           <tbody id="lb-tbody"></tbody>
@@ -202,12 +242,14 @@
       </div>
 
       <div class="admin-grid">
-        <button type="button" class="admin-btn" data-admin-cash="10000">+10K Brainrot</button>
-        <button type="button" class="admin-btn" data-admin-cash="1000000">+1M Brainrot</button>
-        <button type="button" class="admin-btn" data-admin-cash="1000000000">+1B Brainrot</button>
-        <button type="button" class="admin-btn" data-admin-cash="1000000000000000">+1Qa Brainrot</button>
-        <button type="button" id="admin-unlock-all" class="admin-btn admin-span2 is-gold" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#111;">⚡ Unlock ALL 50 Brainrots + Peak Overstimulation</button>
-        <button type="button" id="admin-max-widgets" class="admin-btn">📺 Toggle All Widgets</button>
+        <button type="button" class="admin-btn" data-admin-cash="100000">+100K Brainrot</button>
+        <button type="button" class="admin-btn" data-admin-cash="100000000">+100M Brainrot</button>
+        <button type="button" class="admin-btn" data-admin-cash="1000000000000">+1T Brainrot</button>
+        <button type="button" class="admin-btn" data-admin-cash="1000000000000000000000000000">+1Oc Brainrot</button>
+        <button type="button" id="admin-unlock-all" class="admin-btn admin-span2 is-gold" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#111;">⚡ Unlock ALL 50 Real Memes + 11 Widgets</button>
+        <button type="button" id="admin-tung-boost" class="admin-btn">🪵 +15 Tung Tungs (Fast Bat!)</button>
+        <button type="button" id="admin-speed-bark" class="admin-btn">🐶 Force Speed Bark</button>
+        <button type="button" id="admin-max-widgets" class="admin-btn">📺 Toggle All 11 Widgets</button>
         <button type="button" id="admin-call-jp" class="admin-btn">🐷 Call John Pork</button>
         <button type="button" id="admin-five-booms" class="admin-btn admin-span2">💥 Trigger 5 BIG BOOMS</button>
       </div>
@@ -222,10 +264,10 @@
     </div>
   </div>
 
-  <script src="data.js?v=1"></script>
-  <script src="audio.js?v=1"></script>
-  <script src="widgets.js?v=1"></script>
-  <script src="leaderboard.js?v=1"></script>
-  <script src="app.js?v=1"></script>
+  <script src="data.js?v=2"></script>
+  <script src="audio.js?v=2"></script>
+  <script src="widgets.js?v=2"></script>
+  <script src="leaderboard.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BRAINROT CLICKER — Core Engine, 50 Upgrades, Rebirth, Live Board & Secret Admin
+   BRAINROT CLICKER — Core Engine (v2: Real Memes, Harder Balance, 1x/5x/MAX)
    ========================================================================== */
 
 (() => {
@@ -8,7 +8,7 @@
   const WIDGETS = window.RotWidgets;
   const LB = window.RotLeaderboard;
 
-  const SAVE_KEY = 'brainrot_clicker_save_v1';
+  const SAVE_KEY = 'brainrot_clicker_save_v2';
 
   let state = {
     playerId: '',
@@ -26,6 +26,7 @@
   };
 
   let activeShopCat = 'all';
+  let buyQtyMode = '1'; // '1', '5', 'max'
   let activeLbSort = 'score';
   let lastLbSync = 0;
 
@@ -42,7 +43,10 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) state = { ...state, ...JSON.parse(raw), owned: JSON.parse(raw).owned || {} };
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = { ...state, ...parsed, owned: parsed.owned || {} };
+      }
     } catch (_) {}
     ensurePlayerId();
     SFX.setMuted(state.muted);
@@ -56,8 +60,9 @@
   function fmt(n) {
     if (!Number.isFinite(n)) return '0';
     const abs = Math.abs(n);
+    if (abs > 0 && abs < 10 && Math.abs(n - Math.round(n)) > 0.04) return n.toFixed(1);
     if (abs < 1000) return Math.floor(n).toLocaleString();
-    const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc'];
+    const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
     let idx = -1;
     let v = n;
     while (Math.abs(v) >= 1000 && idx < units.length - 1) {
@@ -67,9 +72,38 @@
     return `${v.toFixed(v >= 100 ? 1 : 2)}${units[idx]}`;
   }
 
-  function getUpgradeCost(u) {
-    const count = state.owned[u.id] || 0;
-    return Math.floor(u.baseCost * Math.pow(1.16, count));
+  // Steeper, meatier Cookie-Clicker-style cost scaling (1.24x per copy!)
+  const COST_GROWTH = 1.24;
+
+  function getSingleCost(u, ownedCount) {
+    return Math.floor(u.baseCost * Math.pow(COST_GROWTH, ownedCount));
+  }
+
+  function getBulkQuote(u) {
+    const owned = state.owned[u.id] || 0;
+    if (buyQtyMode === '1') {
+      const cost = getSingleCost(u, owned);
+      return { qty: 1, cost, affordable: state.money >= cost };
+    }
+    if (buyQtyMode === '5') {
+      let total = 0;
+      for (let i = 0; i < 5; i++) total += getSingleCost(u, owned + i);
+      return { qty: 5, cost: total, affordable: state.money >= total };
+    }
+    // MAX affordable (up to 100 per click)
+    let total = 0;
+    let qty = 0;
+    while (qty < 100) {
+      const next = getSingleCost(u, owned + qty);
+      if (total + next > state.money) break;
+      total += next;
+      qty++;
+    }
+    if (qty === 0) {
+      const first = getSingleCost(u, owned);
+      return { qty: 1, cost: first, affordable: false };
+    }
+    return { qty, cost: total, affordable: true };
   }
 
   function getUnlockedCount() {
@@ -82,21 +116,22 @@
     let s = 0;
     for (const u of UPGRADES) {
       const c = state.owned[u.id] || 0;
-      if (c > 0) s += u.stim + Math.min(3, c - 1) * 0.4;
+      if (c > 0) s += u.stim + Math.min(3, c - 1) * 0.35;
     }
     return Math.min(100, Math.round(s));
   }
 
   function getRebirthMult() {
-    return 1 + state.rebirths * 1.5;
+    return 1 + state.rebirths * 0.75;
   }
 
+  // Tight, balanced global synergy multipliers (no more 11x runaway snowball!)
   function getSynergyMult() {
     let m = 1;
-    if ((state.owned['six-seven'] || 0) > 0) m *= 1.67;
-    if ((state.owned['aura-farming'] || 0) > 0) m *= 1.5;
-    if ((state.owned['rizzler'] || 0) > 0) m *= 1.5;
-    if ((state.owned['verity'] || 0) > 0) m *= 3.0;
+    if ((state.owned['six-seven'] || 0) > 0) m *= 1.15;
+    if ((state.owned['knee-surgery'] || 0) > 0) m *= 1.15;
+    if ((state.owned['gigachad'] || 0) > 0) m *= 1.15;
+    if ((state.owned['verity'] || 0) > 0) m *= 1.35;
     return m * getRebirthMult() * (state.adminMult || 1);
   }
 
@@ -119,17 +154,17 @@
   }
 
   function getRotTier() {
-    if (!state.unlockedShop && state.totalMoney < 10) return 0;
+    if (!state.unlockedShop && state.totalMoney < 15) return 0;
     const u = getUnlockedCount();
     if (u >= 28 || state.forceAllWidgets) return 5;
-    if (u >= 14) return 4;
-    if (u >= 6) return 3;
+    if (u >= 15) return 4;
+    if (u >= 7) return 3;
     if (u >= 2) return 2;
     return 1;
   }
 
   function getRebirthCost() {
-    return Math.floor(1e9 * Math.pow(15, state.rebirths));
+    return Math.floor(2.5e7 * Math.pow(25, state.rebirths));
   }
 
   function showToast(msg) {
@@ -148,13 +183,13 @@
 
   function getButtonCenter() {
     const r = rotBtn.getBoundingClientRect();
-    return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+    return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5, hw: r.width * 0.5 };
   }
 
   function addMoney(amount) {
     state.money += amount;
     state.totalMoney += amount;
-    if (!state.unlockedShop && state.totalMoney >= 10) {
+    if (!state.unlockedShop && state.totalMoney >= 15) {
       state.unlockedShop = true;
       showToast('Shop unlocked! Buy Tung Tung Tung Sahur to begin the rot.');
       renderShop();
@@ -162,6 +197,7 @@
   }
 
   function handleMainClick(clientX, clientY) {
+    SFX.unlock();
     const gain = getClickPower();
     state.clicks += 1;
     addMoney(gain);
@@ -182,15 +218,20 @@
   function buyUpgrade(id) {
     const u = UPGRADES.find((x) => x.id === id);
     if (!u) return;
-    const cost = getUpgradeCost(u);
-    if (state.money < cost) return;
-    state.money -= cost;
-    state.owned[u.id] = (state.owned[u.id] || 0) + 1;
-    SFX.buy();
-    showToast(`${u.icon} ${u.name}: “${u.quote}”`);
+    const q = getBulkQuote(u);
+    if (!q.affordable || q.qty <= 0) return;
+
+    state.money -= q.cost;
+    state.owned[u.id] = (state.owned[u.id] || 0) + q.qty;
+    SFX.buy(u.sfx);
+
+    const extra = u.id === 'tung-tung'
+      ? ` (Bat Speed: ${WIDGETS.getTungSwingRate ? (0.72 * Math.pow(state.owned['tung-tung'], 0.58)).toFixed(1) : '1.0'}/s!)`
+      : '';
+    showToast(`${u.name} ×${state.owned[u.id]}: “${u.quote}”${extra}`);
 
     const c = getButtonCenter();
-    WIDGETS.spawnParticle(c.x, c.y - 24, u.color, `${u.icon} ${u.quote}`);
+    WIDGETS.spawnParticle(c.x, c.y - 24, u.color, u.quote);
     WIDGETS.spawnParticle(c.x, c.y, u.color, null, 14);
     if (u.id === 'costco-guys' || u.id === 'caseoh') {
       SFX.boom();
@@ -220,20 +261,19 @@
 
     for (const u of visible) {
       const count = state.owned[u.id] || 0;
-      const cost = getUpgradeCost(u);
-      const canBuy = state.money >= cost;
+      const q = getBulkQuote(u);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'upg-item' + (count > 0 ? ' is-owned' : '');
       btn.dataset.id = u.id;
-      btn.disabled = !canBuy;
+      btn.disabled = !q.affordable;
       btn.style.setProperty('--u-col', u.color);
       const statParts = [];
       if (u.bps) statParts.push(`+${fmt(u.bps)}/s`);
       if (u.clickAdd) statParts.push(`+${fmt(u.clickAdd)}/click`);
       if (u.widget) statParts.push('LIVE WIDGET');
       btn.innerHTML = `
-        <div class="upg-icon">${u.icon}</div>
+        <div class="upg-thumb"><img src="${u.img}" alt="${u.name}" loading="lazy" /></div>
         <div class="upg-info">
           <div class="upg-name-row">
             <span class="upg-name">#${u.num} ${u.name}</span>
@@ -242,7 +282,10 @@
           <div class="upg-desc">${u.desc}</div>
           <div class="upg-stats">${statParts.join(' · ')}</div>
         </div>
-        <div class="upg-cost">${fmt(cost)}</div>
+        <div class="upg-cost-col">
+          <div class="upg-cost">${fmt(q.cost)}</div>
+          ${q.qty > 1 ? `<div class="upg-qty-tag">+${q.qty}</div>` : ''}
+        </div>
       `;
       btn.addEventListener('click', () => buyUpgrade(u.id));
       list.appendChild(btn);
@@ -254,8 +297,16 @@
     btns.forEach((btn) => {
       const u = UPGRADES.find((x) => x.id === btn.dataset.id);
       if (!u) return;
-      const cost = getUpgradeCost(u);
-      btn.disabled = state.money < cost;
+      const q = getBulkQuote(u);
+      btn.disabled = !q.affordable;
+      const costEl = btn.querySelector('.upg-cost');
+      if (costEl) costEl.textContent = fmt(q.cost);
+      const qtyEl = btn.querySelector('.upg-qty-tag');
+      if (q.qty > 1) {
+        if (qtyEl) qtyEl.textContent = `+${q.qty}`;
+      } else if (qtyEl) {
+        qtyEl.remove();
+      }
     });
   }
 
@@ -276,14 +327,14 @@
     document.getElementById('score-label').textContent = tier === 0 ? '' : 'Brainrot';
     document.getElementById('score-sub').hidden = !showFull;
     document.getElementById('score-sub').textContent =
-      `${fmt(bps)}/sec · ${fmt(clickP)}/click${state.rebirths ? ` · ${getRebirthMult().toFixed(1)}× Rebirth` : ''}`;
+      `${fmt(bps)}/sec · ${fmt(clickP)}/click${state.rebirths ? ` · ${getRebirthMult().toFixed(2)}× Rebirth` : ''}`;
 
     const btnLabels = ['Click me', 'Click for Brainrot', 'FARM BRAINROT', 'MAX DOPAMINE 🔥', 'OVERSTIMULATE ⚡', 'PEAK BRAINROT 💀'];
     rotBtn.textContent = btnLabels[tier] || 'Click me';
 
     document.getElementById('stim-pct').textContent = `${stim}%`;
     document.getElementById('stim-fill').style.width = `${stim}%`;
-    document.getElementById('shop-progress').textContent = `${unlocked}/50 Unlocked`;
+    document.getElementById('shop-progress').textContent = `${unlocked}/50`;
     document.getElementById('sound-btn').textContent = state.muted ? '🔇 Muted' : '🔊 SFX';
     document.getElementById('chill-btn').textContent = state.chillMode ? '✨ Chill: ON' : '🌈 Chill: OFF';
 
@@ -306,7 +357,7 @@
     state.forceAllWidgets = false;
     SFX.jackpot();
     triggerQuake();
-    showToast(`🌀 REBIRTH #${state.rebirths}! Permanent ${getRebirthMult().toFixed(1)}× Brainrot Multiplier!`);
+    showToast(`🌀 REBIRTH #${state.rebirths}! Permanent ${getRebirthMult().toFixed(2)}× Multiplier!`);
     WIDGETS.syncFromState(state.owned, false);
     saveState();
     renderShop();
@@ -317,7 +368,7 @@
   // ==================== LIVE LEADERBOARD MODAL ====================
   async function syncLeaderboard(force = false) {
     if (!force && Date.now() - lastLbSync < 20000) return;
-    if (state.totalMoney < 10 && !force) return;
+    if (state.totalMoney < 15 && !force) return;
     lastLbSync = Date.now();
     await LB.publish({
       id: state.playerId,
@@ -364,7 +415,6 @@
   }
 
   // ==================== SECRET ADMIN PANEL (PHONE & PC!) ====================
-  // PC: Press Backquote (`) key  |  Phone & PC: Tap bottom-left "v1.0" 5 times rapidly!
   let secretTaps = 0;
   let secretTapTimer = null;
 
@@ -386,7 +436,7 @@
       SFX.jackpot();
     } else {
       document.getElementById('admin-pass-err').textContent = 'Wrong code. (Hint: 6767)';
-      SFX.bonk();
+      SFX.bruh();
     }
   }
 
@@ -417,44 +467,51 @@
     }
   });
 
-  // ==================== RANDOM CHAOS EVENTS (Costco 5 Booms / CaseOh Quake) ====================
+  // ==================== RANDOM CHAOS EVENTS ====================
   let chaosTimer = 18;
   function tickChaosEvents(dt) {
     chaosTimer -= dt;
     if (chaosTimer > 0) return;
     chaosTimer = 16 + Math.random() * 14;
     const c = getButtonCenter();
-    if ((state.owned['costco-guys'] || 0) > 0 && Math.random() < 0.5) {
-      for (let i = 0; i < 5; i++) {
-        setTimeout(() => {
-          SFX.boom();
-          triggerQuake();
-          WIDGETS.spawnParticle(c.x + (Math.random() - 0.5) * 140, c.y - 30, '#f59e0b', `BOOM #${i + 1}! 💥`);
-        }, i * 240);
-      }
-      const bonus = Math.max(500, getBps() * 8);
-      addMoney(bonus);
-      showToast(`🍪 COSTCO GUYS DELIVERED 5 BIG BOOMS! (+${fmt(bonus)})`);
-    } else if ((state.owned['caseoh'] || 0) > 0 && Math.random() < 0.5) {
+
+    if ((state.owned['costco-guys'] || 0) > 0 && Math.random() < 0.36) {
       SFX.boom();
       triggerQuake();
-      const bonus = Math.max(1000, getBps() * 10);
-      addMoney(bonus);
-      WIDGETS.spawnParticle(c.x, c.y - 20, '#ea580c', '1x1 LEGO PIECE?! 🧱');
-      showToast(`🧱 CASEOH EARTHQUAKE! (+${fmt(bonus)})`);
-    } else if ((state.owned['chicken-jockey'] || 0) > 0) {
-      const bonus = Math.max(1000, getBps() * 6);
-      addMoney(bonus);
-      for (let i = 0; i < 8; i++) {
-        WIDGETS.spawnParticle(c.x + (Math.random() - 0.5) * 180, c.y - 20, '#fde047', '🍿');
-      }
-      showToast(`🐔 CHICKEN JOCKEY POPCORN SHOWER! (+${fmt(bonus)})`);
+      showToast('🍪 COSTCO GUYS AWARD FIVE BIG BOOMS!! (+4s bonus)');
+      addMoney(Math.max(getClickPower() * 6, getBps() * 4));
+      WIDGETS.spawnParticle(c.x, c.y - 30, '#f59e0b', 'FIVE BIG BOOMS!!');
+    } else if ((state.owned['caseoh'] || 0) > 0 && Math.random() < 0.36) {
+      SFX.metalPipe();
+      triggerQuake();
+      showToast('🧱 CaseOh: "WHO SAID 1x1 LEGO PIECE?! YEP YOU\'RE BANNED!!"');
+      WIDGETS.spawnParticle(c.x, c.y - 30, '#ea580c', 'EARTHQUAKE!!');
+    } else if ((state.owned['chicken-jockey'] || 0) > 0 && Math.random() < 0.36) {
+      SFX.chickenJockey();
+      showToast('🐔 CHICKEN JOCKEY!! POPCORN EXPLOSION!!');
+      WIDGETS.spawnParticle(c.x, c.y, '#fef08a', null, 24);
     }
   }
 
-  // ==================== WIRE CONTROLS & MAIN LOOP ====================
-  rotBtn.addEventListener('pointerdown', (e) => {
-    handleMainClick(e.clientX, e.clientY);
+  // ==================== DOM EVENT WIRING ====================
+  rotBtn.addEventListener('click', (e) => handleMainClick(e.clientX, e.clientY));
+
+  document.querySelectorAll('.shop-cat[data-cat]').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.shop-cat[data-cat]').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      activeShopCat = b.dataset.cat;
+      renderShop();
+    });
+  });
+
+  document.querySelectorAll('.qty-btn[data-qty]').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.qty-btn[data-qty]').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      buyQtyMode = b.dataset.qty;
+      renderShop();
+    });
   });
 
   document.getElementById('sound-btn').addEventListener('click', () => {
@@ -473,42 +530,53 @@
 
   document.getElementById('rebirth-btn').addEventListener('click', doRebirth);
   document.getElementById('lb-open-btn').addEventListener('click', openLeaderboard);
-  document.getElementById('lb-close-btn').addEventListener('click', () => { document.getElementById('lb-modal').hidden = true; });
+  document.getElementById('lb-close-btn').addEventListener('click', () => {
+    document.getElementById('lb-modal').hidden = true;
+  });
+
   document.getElementById('lb-save-btn').addEventListener('click', async () => {
-    state.playerName = LB.cleanName(document.getElementById('lb-name-input').value);
+    const val = (document.getElementById('lb-name-input').value || '').trim().slice(0, 16);
+    if (val) state.playerName = val;
     saveState();
+    document.getElementById('lb-status').textContent = 'Uploading score…';
     await syncLeaderboard(true);
-    await LB.refresh(true);
+    const rows = await LB.refresh(true);
+    document.getElementById('lb-status').textContent = `Synced! · ${rows.length} players live`;
     renderLeaderboardRows(LB.getSorted(activeLbSort));
-    showToast(`Synced to live leaderboard as ${state.playerName}!`);
   });
 
   document.querySelectorAll('[data-lb-sort]').forEach((b) => {
     b.addEventListener('click', () => {
+      document.querySelectorAll('[data-lb-sort]').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
       activeLbSort = b.dataset.lbSort;
-      document.querySelectorAll('[data-lb-sort]').forEach((x) => x.classList.toggle('active', x === b));
       renderLeaderboardRows(LB.getSorted(activeLbSort));
     });
   });
 
-  document.querySelectorAll('.shop-cat').forEach((b) => {
-    b.addEventListener('click', () => {
-      activeShopCat = b.dataset.cat;
-      document.querySelectorAll('.shop-cat').forEach((x) => x.classList.toggle('active', x === b));
-      renderShop();
+  // Admin Gate & Panel buttons
+  document.getElementById('admin-gate-close').addEventListener('click', () => {
+    document.getElementById('admin-gate-modal').hidden = true;
+  });
+  document.getElementById('admin-pass-submit').addEventListener('click', checkAdminPass);
+  document.getElementById('admin-pass-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') checkAdminPass();
+  });
+  document.getElementById('admin-close-btn').addEventListener('click', () => {
+    document.getElementById('admin-modal').hidden = true;
+  });
+
+  document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) bd.hidden = true;
     });
   });
 
-  // Secret Admin Modal Buttons
-  document.getElementById('admin-pass-submit').addEventListener('click', checkAdminPass);
-  document.getElementById('admin-pass-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAdminPass(); });
-  document.getElementById('admin-gate-close').addEventListener('click', () => { document.getElementById('admin-gate-modal').hidden = true; });
-  document.getElementById('admin-close-btn').addEventListener('click', () => { document.getElementById('admin-modal').hidden = true; });
-
   document.querySelectorAll('[data-admin-cash]').forEach((b) => {
     b.addEventListener('click', () => {
+      state.unlockedShop = true;
       addMoney(Number(b.dataset.adminCash));
-      SFX.buy();
+      SFX.buy('coin');
       saveState();
       renderShop();
       updateUI();
@@ -518,13 +586,36 @@
   document.getElementById('admin-unlock-all').addEventListener('click', () => {
     state.unlockedShop = true;
     for (const u of UPGRADES) state.owned[u.id] = Math.max(1, state.owned[u.id] || 0);
+    state.owned['tung-tung'] = Math.max(15, state.owned['tung-tung'] || 0);
     WIDGETS.syncFromState(state.owned, true);
     SFX.jackpot();
     triggerQuake();
     saveState();
     renderShop();
     updateUI();
-    showToast('👑 ADMIN: ALL 50 BRAINROTS & WIDGETS UNLOCKED!');
+    showToast('👑 ADMIN: ALL 50 REAL MEMES & 11 WIDGETS UNLOCKED!');
+  });
+
+  document.getElementById('admin-tung-boost').addEventListener('click', () => {
+    state.unlockedShop = true;
+    state.owned['tung-tung'] = (state.owned['tung-tung'] || 0) + 15;
+    WIDGETS.syncFromState(state.owned, state.forceAllWidgets);
+    SFX.tungChant();
+    saveState();
+    renderShop();
+    updateUI();
+    showToast(`🪵 Tung Tung Tung Sahur now ×${state.owned['tung-tung']} (${WIDGETS.getTungSwingRate().toFixed(1)} swings/sec!)`);
+  });
+
+  document.getElementById('admin-speed-bark').addEventListener('click', () => {
+    state.unlockedShop = true;
+    state.owned['ishowspeed'] = Math.max(1, state.owned['ishowspeed'] || 0);
+    WIDGETS.syncFromState(state.owned, state.forceAllWidgets);
+    SFX.speedBark();
+    saveState();
+    renderShop();
+    updateUI();
+    showToast('🐶 IShowSpeed: ARF ARF WOOF!! SEWEY!!');
   });
 
   document.getElementById('admin-max-widgets').addEventListener('click', () => {
@@ -533,7 +624,7 @@
     WIDGETS.syncFromState(state.owned, state.forceAllWidgets);
     saveState();
     updateUI();
-    showToast(state.forceAllWidgets ? '📺 ALL STIMULATION WIDGETS FORCED ON!' : '📺 Widgets synced to owned upgrades.');
+    showToast(state.forceAllWidgets ? '📺 ALL 11 STIMULATION WIDGETS ON!' : '📺 Widgets synced to owned upgrades.');
   });
 
   document.getElementById('admin-call-jp').addEventListener('click', () => {
@@ -549,7 +640,7 @@
         SFX.boom();
         triggerQuake();
         WIDGETS.spawnParticle(c.x + (Math.random() - 0.5) * 140, c.y - 30, '#f59e0b', `BOOM #${i + 1}! 💥`);
-      }, i * 220);
+      }, i * 240);
     }
   });
 
@@ -571,12 +662,12 @@
     getButtonCenter,
     onButtonHitVisual(label, col) {
       rotBtn.classList.add('is-hit');
-      setTimeout(() => rotBtn.classList.remove('is-hit'), 85);
+      setTimeout(() => rotBtn.classList.remove('is-hit'), 75);
       const c = getButtonCenter();
       WIDGETS.spawnParticle(c.x + (Math.random() - 0.5) * 60, c.y - 26, col, label);
     },
     onBonusMoney(label, multSec) {
-      const bonus = Math.max(getClickPower() * 5, getBps() * multSec);
+      const bonus = Math.max(getClickPower() * 4, getBps() * multSec);
       addMoney(bonus);
       showToast(`${label} (+${fmt(bonus)} Brainrot!)`);
       updateUI();
