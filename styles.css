@@ -627,17 +627,17 @@ body[data-rot-tier="5"] .rot-btn {
   transition: transform 0.1s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
-.upg-item:hover:not(:disabled) {
+.upg-item:hover:not(.is-locked) {
   border-color: var(--u-col, var(--accent));
   transform: translateY(-1px);
 }
 
-.upg-item:active:not(:disabled) {
+.upg-item:active:not(.is-locked) {
   transform: scale(0.98);
 }
 
-.upg-item:disabled {
-  opacity: 0.56;
+.upg-item.is-locked {
+  opacity: 0.64;
   cursor: default;
 }
 
@@ -714,10 +714,40 @@ body[data-rot-tier="5"] .rot-btn {
   white-space: nowrap;
 }
 
-.upg-item:not(:disabled) .upg-cost {
+.upg-item:not(.is-locked) .upg-cost {
   background: #22c55e;
   color: #052e16;
   border-color: #16a34a;
+}
+
+.upg-action-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.upg-sfx-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.upg-sfx-btn:hover {
+  border-color: var(--accent);
+}
+
+.upg-sfx-btn.is-playing {
+  transform: scale(1.18);
+  background: #ec4899;
+  border-color: #fde047;
+  color: #ffffff;
 }
 
 /* ==========================================================================

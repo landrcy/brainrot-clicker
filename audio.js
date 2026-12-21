@@ -1,12 +1,11 @@
 /* ==========================================================================
-   BRAINROT CLICKER — Real Meme MP3 Soundboard + WebAudio Polyphonic Engine
-   Plays real bundled MP3 clips (IShowSpeed barking, Vine Boom, Metal Pipe,
-   Tung Tung Tung Sahur, Bruh, Rizz, Chicken Jockey, John Pork, etc.) with
-   pitch control and instant WebAudio fallback!
+   BRAINROT CLICKER — 50+ Real Meme MP3 Sound Engine (Every Upgrade Has Its Own!)
+   Plays real bundled MP3 clips for ALL 50 memes (sfx/u_<id>.mp3) + core SFX
+   (IShowSpeed barking, accelerating Tung Tung bonks, Vine Boom, Metal Pipe, etc.).
    ========================================================================== */
 
 (() => {
-  const CLIP_FILES = {
+  const CORE_CLIPS = {
     speed_bark: 'sfx/speed_bark.mp3',
     speed_bark2: 'sfx/speed_bark2.mp3',
     vine_boom: 'sfx/vine_boom.mp3',
@@ -25,12 +24,21 @@
     lego: 'sfx/lego.mp3',
   };
 
+  function resolveClipUrl(key) {
+    if (!key) return null;
+    if (CORE_CLIPS[key]) return CORE_CLIPS[key];
+    if (key.startsWith('u_')) return `sfx/${key}.mp3`;
+    return `sfx/u_${key}.mp3`;
+  }
+
   let ctx = null;
   let muted = false;
   let lastPop = 0;
   let lastClipAt = {};
   const decodedBuffers = {};
   const loadingBuffers = {};
+  let activeMemeSource = null;
+  let activeMemeAudio = null;
   let barkToggle = 0;
 
   function ensure() {
@@ -49,10 +57,11 @@
   }
 
   function loadBuffer(key) {
-    if (decodedBuffers[key] || loadingBuffers[key] || !CLIP_FILES[key]) return;
+    const url = resolveClipUrl(key);
+    if (!url || decodedBuffers[key] || loadingBuffers[key]) return;
     const c = ensure();
     if (!c) return;
-    loadingBuffers[key] = fetch(CLIP_FILES[key])
+    loadingBuffers[key] = fetch(url)
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((ab) => (ab ? c.decodeAudioData(ab) : null))
       .then((buf) => {
@@ -65,14 +74,31 @@
   }
 
   function preloadCore() {
-    ['bonk', 'speed_bark', 'vine_boom', 'coin', 'bruh', 'metal_pipe', 'tung_tung', 'rizz', 'slurp'].forEach(loadBuffer);
+    ['bonk', 'speed_bark', 'vine_boom', 'coin', 'bruh', 'metal_pipe', 'u_tung-tung', 'u_ishowspeed', 'u_naruto-ref', 'u_six-seven'].forEach(loadBuffer);
   }
 
-  function playClip(key, vol = 0.52, rate = 1.0, minGapMs = 110, fallbackFn = null) {
+  function stopActiveMemeVoice() {
+    try { if (activeMemeSource) activeMemeSource.stop(); } catch (_) {}
+    activeMemeSource = null;
+    try {
+      if (activeMemeAudio) {
+        activeMemeAudio.pause();
+        activeMemeAudio.currentTime = 0;
+      }
+    } catch (_) {}
+    activeMemeAudio = null;
+  }
+
+  function playClip(key, vol = 0.56, rate = 1.0, minGapMs = 110, fallbackFn = null, exclusiveVoice = false) {
     if (muted) return;
+    const url = resolveClipUrl(key);
+    if (!url) { if (fallbackFn) fallbackFn(); return; }
+
     const now = performance.now();
-    if (minGapMs > 0 && now - (lastClipAt[key] || 0) < minGapMs) return;
+    if (!exclusiveVoice && minGapMs > 0 && now - (lastClipAt[key] || 0) < minGapMs) return;
     lastClipAt[key] = now;
+
+    if (exclusiveVoice) stopActiveMemeVoice();
 
     const c = ensure();
     if (c && decodedBuffers[key]) {
@@ -83,28 +109,27 @@
         const g = c.createGain();
         g.gain.value = vol;
         src.connect(g).connect(c.destination);
+        if (exclusiveVoice) activeMemeSource = src;
         src.start(0);
         return;
       } catch (_) {}
     }
 
-    // Trigger WebAudio decode for next time + play immediately via HTMLAudio element
     loadBuffer(key);
-    if (CLIP_FILES[key]) {
-      try {
-        const a = new Audio(CLIP_FILES[key]);
-        a.volume = Math.min(1, vol);
-        a.playbackRate = Math.max(0.55, Math.min(2.2, rate));
-        a.play().catch(() => {
-          if (fallbackFn) fallbackFn();
-        });
-        return;
-      } catch (_) {}
-    }
+    try {
+      const a = new Audio(url);
+      a.volume = Math.min(1, vol);
+      a.playbackRate = Math.max(0.55, Math.min(2.2, rate));
+      if (exclusiveVoice) activeMemeAudio = a;
+      a.play().catch(() => {
+        if (fallbackFn) fallbackFn();
+      });
+      return;
+    } catch (_) {}
     if (fallbackFn) fallbackFn();
   }
 
-  // ---- Synthesized WebAudio helpers & crisp micro-SFX ----
+  // ---- Synthesized WebAudio micro-SFX & fallbacks ----
   function tone(c, f0, f1, dur, vol, type = 'sine', delay = 0) {
     const t = c.currentTime + delay;
     const o = c.createOscillator();
@@ -159,7 +184,10 @@
       ensure();
       preloadCore();
     },
-    setMuted(m) { muted = Boolean(m); },
+    setMuted(m) {
+      muted = Boolean(m);
+      if (muted) stopActiveMemeVoice();
+    },
     isMuted() { return muted; },
 
     click(stim = 0) {
@@ -173,118 +201,88 @@
       if (Object.keys(decodedBuffers).length === 0) preloadCore();
     },
 
-    // Accelerating wooden bat BONK for Tung Tung Tung Sahur!
     bonk(rate = 1.0) {
-      playClip('bonk', 0.32, rate, 85, () => synthBonk(rate));
+      playClip('bonk', 0.3, rate, 85, () => synthBonk(rate), false);
     },
 
     tungChant() {
-      playClip('tung_tung', 0.56, 1.0, 1400, () => synthBonk(1.0));
+      playClip('u_tung-tung', 0.62, 1.0, 200, () => synthBonk(1.0), true);
     },
 
-    // REAL IShowSpeed barking audio!
     speedBark() {
       barkToggle = (barkToggle + 1) % 2;
       const clip = barkToggle === 0 ? 'speed_bark' : 'speed_bark2';
-      playClip(clip, 0.58, 0.96 + Math.random() * 0.1, 1600, () => {
+      playClip(clip, 0.6, 0.96 + Math.random() * 0.1, 1400, () => {
         const c = ensure();
         if (!c) return;
         tone(c, 320, 150, 0.13, 0.16, 'sawtooth', 0);
         noise(c, 0.12, 950, 360, 0.14, 0);
         tone(c, 360, 170, 0.13, 0.16, 'sawtooth', 0.16);
-        noise(c, 0.12, 1050, 420, 0.14, 0.16);
-      });
+      }, false);
     },
 
-    boom() {
-      playClip('vine_boom', 0.58, 0.95 + Math.random() * 0.08, 120, synthBoom);
-    },
-
-    metalPipe() {
-      playClip('metal_pipe', 0.45, 1.0, 260, synthBoom);
-    },
-
-    bruh() {
-      playClip('bruh', 0.62, 1.0, 220, synthBoom);
-    },
-
-    rizz() {
-      playClip('rizz', 0.5, 1.0, 600, () => {});
-    },
-
-    airhorn() {
-      playClip('airhorn', 0.44, 1.0, 400, () => {});
-    },
-
-    chickenJockey() {
-      playClip('chicken_jockey', 0.58, 1.0, 800, synthBoom);
-    },
-
-    slurp() {
-      playClip('slurp', 0.48, 1.0, 300, () => {});
-    },
-
+    boom() { playClip('vine_boom', 0.58, 0.95 + Math.random() * 0.08, 120, synthBoom, false); },
+    metalPipe() { playClip('metal_pipe', 0.45, 1.0, 220, synthBoom, false); },
+    bruh() { playClip('bruh', 0.62, 1.0, 200, synthBoom, false); },
+    rizz() { playClip('rizz', 0.52, 1.0, 400, () => {}, true); },
+    airhorn() { playClip('airhorn', 0.46, 1.0, 350, () => {}, false); },
+    chickenJockey() { playClip('chicken_jockey', 0.62, 1.0, 500, synthBoom, true); },
+    slurp() { playClip('slurp', 0.5, 1.0, 260, () => {}, false); },
     coin() {
       playClip('coin', 0.44, 1.0 + Math.random() * 0.12, 90, () => {
         const c = ensure();
         if (c) tone(c, 987, 1318, 0.12, 0.08, 'sine');
-      });
+      }, false);
     },
-
-    fart() {
-      playClip('fart', 0.52, 1.0, 300, synthBoom);
-    },
-
-    slip() {
-      playClip('slip', 0.44, 1.0, 220, () => {});
-    },
-
-    lego() {
-      playClip('lego', 0.46, 1.0, 220, () => {});
-    },
-
+    fart() { playClip('fart', 0.52, 1.0, 260, synthBoom, false); },
+    slip() { playClip('slip', 0.44, 1.0, 200, () => {}, false); },
+    lego() { playClip('lego', 0.46, 1.0, 200, () => {}, false); },
     crunch() {
       const c = ensure();
       if (!c) return;
       noise(c, 0.075, 2900, 5800, 0.06);
     },
-
     ringtone() {
-      playClip('john_pork', 0.48, 1.0, 1800, () => {
+      playClip('john_pork', 0.52, 1.0, 1400, () => {
         const c = ensure();
         if (!c) return;
         [660, 880, 784, 880, 660].forEach((f, i) => tone(c, f, f, 0.11, 0.07, 'sine', i * 0.12));
-      });
+      }, true);
+    },
+
+    // Play the EXACT unique real meme clip for ANY of the 50 upgrades!
+    playUpgrade(id) {
+      if (!id) return;
+      const key = id.startsWith('u_') ? id : `u_${id}`;
+      playClip(key, 0.64, 1.0, 100, synthBoom, true);
     },
 
     playByName(name) {
       if (!name) return;
       if (name === 'crunch') return this.crunch();
       if (name === 'speed_bark') return this.speedBark();
-      if (name === 'tung_tung') return this.tungChant();
       if (name === 'vine_boom') return this.boom();
       if (name === 'john_pork') return this.ringtone();
-      if (CLIP_FILES[name]) {
-        playClip(name, 0.5, 1.0, 140, synthBoom);
-      }
+      if (name.startsWith('u_')) return this.playUpgrade(name);
+      if (CORE_CLIPS[name]) return playClip(name, 0.54, 1.0, 140, synthBoom, false);
+      this.playUpgrade(name);
     },
 
     buy(sfxName = null) {
       const c = ensure();
       if (c) {
-        tone(c, 523.25, 523.25, 0.09, 0.08, 'triangle', 0);
-        tone(c, 659.25, 659.25, 0.11, 0.08, 'triangle', 0.045);
-        tone(c, 1046.5, 1046.5, 0.2, 0.09, 'sine', 0.09);
+        tone(c, 523.25, 523.25, 0.07, 0.06, 'triangle', 0);
+        tone(c, 1046.5, 1046.5, 0.14, 0.07, 'sine', 0.05);
       }
       if (sfxName) this.playByName(sfxName);
     },
 
     jackpot() {
-      playClip('airhorn', 0.44, 1.0, 300, () => {});
+      playClip('airhorn', 0.44, 1.0, 300, () => {}, false);
       const c = ensure();
       if (!c) return;
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-        tone(c, f, f, 0.32, 0.09, 'triangle', i * 0.055);
+        tone(c, f, f, 0.32, 0.08, 'triangle', i * 0.055);
       });
     },
   };

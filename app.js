@@ -269,17 +269,17 @@
     for (const u of visible) {
       const count = state.owned[u.id] || 0;
       const q = getBulkQuote(u);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'upg-item' + (count > 0 ? ' is-owned' : '');
-      btn.dataset.id = u.id;
-      btn.disabled = !q.affordable;
-      btn.style.setProperty('--u-col', u.color);
+      const card = document.createElement('div');
+      card.className = 'upg-item' + (count > 0 ? ' is-owned' : '') + (q.affordable ? '' : ' is-locked');
+      card.setAttribute('role', 'button');
+      card.tabIndex = 0;
+      card.dataset.id = u.id;
+      card.style.setProperty('--u-col', u.color);
       const statParts = [];
       if (u.bps) statParts.push(`+${fmt(u.bps)}/s`);
       if (u.clickAdd) statParts.push(`+${fmt(u.clickAdd)}/click`);
       if (u.widget) statParts.push('LIVE WIDGET');
-      btn.innerHTML = `
+      card.innerHTML = `
         <div class="upg-thumb"><img src="${u.img}" alt="${u.name}" loading="lazy" /></div>
         <div class="upg-info">
           <div class="upg-name-row">
@@ -291,32 +291,49 @@
         </div>
         <div class="upg-cost-col">
           <div class="upg-cost">${fmt(q.cost)}</div>
-          <div class="upg-qty-tag" ${q.qty > 1 ? '' : 'hidden'}>+${q.qty}</div>
+          <div class="upg-action-row">
+            <span class="upg-qty-tag" ${q.qty > 1 ? '' : 'hidden'}>+${q.qty}</span>
+            <button type="button" class="upg-sfx-btn" title="Play ${u.name} sound effect" aria-label="Play ${u.name} sound">🔊</button>
+          </div>
         </div>
       `;
-      btn.addEventListener('click', () => buyUpgrade(u.id));
-      list.appendChild(btn);
+      const sfxBtn = card.querySelector('.upg-sfx-btn');
+      sfxBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        SFX.unlock();
+        SFX.playUpgrade(u.id);
+        sfxBtn.classList.add('is-playing');
+        setTimeout(() => sfxBtn.classList.remove('is-playing'), 260);
+      });
+      card.addEventListener('click', () => buyUpgrade(u.id));
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          buyUpgrade(u.id);
+        }
+      });
+      list.appendChild(card);
     }
     list.scrollTop = prevScroll;
   }
 
   function updateShopAffordability() {
-    const btns = document.querySelectorAll('.upg-item');
-    btns.forEach((btn) => {
-      const u = UPGRADES.find((x) => x.id === btn.dataset.id);
+    const cards = document.querySelectorAll('.upg-item');
+    cards.forEach((card) => {
+      const u = UPGRADES.find((x) => x.id === card.dataset.id);
       if (!u) return;
       const count = state.owned[u.id] || 0;
       const q = getBulkQuote(u);
-      btn.disabled = !q.affordable;
-      btn.classList.toggle('is-owned', count > 0);
-      const cntEl = btn.querySelector('.upg-count');
+      card.classList.toggle('is-locked', !q.affordable);
+      card.classList.toggle('is-owned', count > 0);
+      const cntEl = card.querySelector('.upg-count');
       if (cntEl) {
         cntEl.hidden = count <= 0;
         if (count > 0) cntEl.textContent = `×${count}`;
       }
-      const costEl = btn.querySelector('.upg-cost');
+      const costEl = card.querySelector('.upg-cost');
       if (costEl) costEl.textContent = fmt(q.cost);
-      const qtyEl = btn.querySelector('.upg-qty-tag');
+      const qtyEl = card.querySelector('.upg-qty-tag');
       if (qtyEl) {
         qtyEl.hidden = q.qty <= 1;
         if (q.qty > 1) qtyEl.textContent = `+${q.qty}`;
