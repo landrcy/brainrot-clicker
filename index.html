@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Brainrot Clicker</title>
+  <meta name="description" content="Starts as one plain button on a white screen. Escalates into 50 real 2024–2026 brainrot memes, Tung Tung Tung Sahur, IShowSpeed, Subway Surfers, Soap Cutting, Mukbang, Mini Shorts, Live Leaderboard & Secret Admin Panel." />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Outfit:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=1" />
+</head>
+<body data-rot-tier="0">
+  <!-- Full-Stage 60fps Helpers & Particles Canvas -->
+  <canvas id="stage-canvas" aria-hidden="true"></canvas>
+
+  <!-- Bouncing DVD Logo (Unlocked by Upgrade #20) -->
+  <div id="dvd-floater" class="dvd-floater" hidden aria-hidden="true">DVD</div>
+
+  <!-- Incoming John Pork FaceTime Call (Unlocked by Upgrade #14) -->
+  <div id="john-pork-call" class="john-pork-call" hidden role="alertdialog" aria-label="John Pork is calling">
+    <div class="jp-head">
+      <div class="jp-avatar">🐷</div>
+      <div>
+        <div style="font-weight:900;font-size:15px;">John Pork</div>
+        <div style="font-size:11.5px;opacity:0.75;">FaceTime Video · Calling…</div>
+      </div>
+    </div>
+    <div class="jp-btns">
+      <button type="button" id="jp-answer" class="jp-btn accept">📞 Answer</button>
+      <button type="button" id="jp-decline" class="jp-btn decline">✖ Decline</button>
+    </div>
+  </div>
+
+  <!-- Top HUD Bar (Revealed once you hit 10 Brainrot) -->
+  <header id="hud-bar" class="hud-bar" hidden>
+    <div class="hud-brand">
+      <h1 class="hud-title">🧠 Brainrot Clicker</h1>
+      <div class="stim-pill" title="Overstimulation Meter">
+        <span>STIM</span>
+        <div class="stim-bar-mini"><div id="stim-fill" class="stim-bar-mini-fill"></div></div>
+        <span id="stim-pct">0%</span>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button type="button" id="rebirth-btn" class="pill-btn is-gold" hidden>🌀 Rebirth</button>
+      <button type="button" id="lb-open-btn" class="pill-btn">🏆 Leaderboard</button>
+      <button type="button" id="chill-btn" class="pill-btn">🌈 Chill: OFF</button>
+      <button type="button" id="sound-btn" class="pill-btn">🔊 SFX</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="app-layout" class="app-layout">
+    <!-- Left / Center Play Stage -->
+    <section class="play-zone">
+      <div class="score-cluster">
+        <div id="score-num" class="score-num">0</div>
+        <div id="score-label" class="score-label"></div>
+        <div id="score-sub" class="score-sub" hidden>0/sec · 1/click</div>
+      </div>
+
+      <button type="button" id="rot-btn" class="rot-btn">Click me</button>
+      <div id="rot-toast" class="rot-toast" aria-live="polite"></div>
+
+      <!-- Live Stimulation Widgets Dock (Unlocks gradually as you buy upgrades!) -->
+      <div id="stim-dock" class="stim-dock" hidden>
+        <div id="widget-soap" class="stim-card" hidden>
+          <div class="stim-card-head"><span>🧼 Soap ASMR</span><span><i class="live-dot"></i>LIVE</span></div>
+          <canvas id="cv-soap" class="stim-canvas" width="220" height="112"></canvas>
+        </div>
+
+        <div id="widget-mukbang" class="stim-card" hidden>
+          <div class="stim-card-head"><span>🍜 2x Spicy Mukbang</span><span><i class="live-dot"></i>ASMR</span></div>
+          <canvas id="cv-mukbang" class="stim-canvas" width="220" height="112"></canvas>
+        </div>
+
+        <div id="widget-subway" class="stim-card" hidden>
+          <div class="stim-card-head"><span>🏃 Subway Split</span><span>TAP COIN</span></div>
+          <canvas id="cv-subway" class="stim-canvas" width="220" height="112"></canvas>
+        </div>
+
+        <div id="widget-shorts" class="stim-card" hidden>
+          <div class="stim-card-head">
+            <span>📱 Mini Reels</span>
+            <div class="shorts-nav">
+              <button type="button" id="shorts-prev" aria-label="Previous Short">▲</button>
+              <button type="button" id="shorts-next" aria-label="Next Short">▼</button>
+            </div>
+          </div>
+          <div id="shorts-content" class="shorts-wrap"></div>
+        </div>
+
+        <div id="widget-sand" class="stim-card" hidden>
+          <div class="stim-card-head"><span>🌈 Kinetic Sand</span><span>SLICE</span></div>
+          <canvas id="cv-sand" class="stim-canvas" width="220" height="112"></canvas>
+        </div>
+
+        <div id="widget-press" class="stim-card" hidden>
+          <div class="stim-card-head"><span>🗜️ 1000T Press</span><span>CRUSH</span></div>
+          <canvas id="cv-press" class="stim-canvas" width="220" height="112"></canvas>
+        </div>
+
+        <div id="widget-chat" class="stim-card" hidden>
+          <div class="stim-card-head"><span>💬 W Chat</span><span><i class="live-dot"></i>67K</span></div>
+          <div id="wchat-feed" class="wchat-feed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Shop Sidebar (50 Real Brainrot Memes!) -->
+    <aside id="shop-panel" class="shop-panel" hidden aria-label="50 Brainrot Upgrades">
+      <div class="shop-head">
+        <div class="shop-head-top">
+          <h2 class="shop-title">50 Brainrot Upgrades</h2>
+          <span id="shop-progress" class="shop-progress">0/50 Unlocked</span>
+        </div>
+        <div class="shop-cats">
+          <button type="button" class="shop-cat active" data-cat="all">All (50)</button>
+          <button type="button" class="shop-cat" data-cat="italian">Italian</button>
+          <button type="button" class="shop-cat" data-cat="stim">Widgets</button>
+          <button type="button" class="shop-cat" data-cat="streamer">Streamers</button>
+          <button type="button" class="shop-cat" data-cat="viral">Viral</button>
+          <button type="button" class="shop-cat" data-cat="slang">Slang</button>
+        </div>
+      </div>
+      <div id="shop-list" class="shop-list"></div>
+    </aside>
+  </main>
+
+  <!-- Breaking Rot News Ticker (Unlocked by Upgrade #30) -->
+  <div id="rot-ticker" class="rot-ticker" hidden>
+    <div class="rot-ticker-badge">BREAKING</div>
+    <div id="rot-ticker-track" class="rot-ticker-track"></div>
+  </div>
+
+  <!-- Secret Admin Trigger (Tap 5× rapidly on Phone OR press ` on PC!) -->
+  <button type="button" id="secret-ver-btn" class="secret-ver-btn" aria-label="Version 1.0">v1.0</button>
+
+  <!-- ==================== LIVE GLOBAL LEADERBOARD MODAL ==================== -->
+  <div id="lb-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Live Global Leaderboard">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h2>🏆 Live Global Leaderboard</h2>
+          <div id="lb-status" style="font-size:11.5px;color:var(--ink-2);">Connecting…</div>
+        </div>
+        <button type="button" id="lb-close-btn" class="modal-close" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="lb-name-row">
+        <input id="lb-name-input" class="lb-input" type="text" maxlength="16" placeholder="Your username…" autocomplete="off" spellcheck="false" />
+        <button type="button" id="lb-save-btn" class="pill-btn is-gold">Sync Score</button>
+      </div>
+
+      <div class="lb-sort-row">
+        <button type="button" class="shop-cat active" data-lb-sort="score">Top Brainrot</button>
+        <button type="button" class="shop-cat" data-lb-sort="bps">Top BPS</button>
+        <button type="button" class="shop-cat" data-lb-sort="unlocked">Most Upgrades</button>
+      </div>
+
+      <div class="lb-table-wrap">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Player</th>
+              <th>Total</th>
+              <th>BPS</th>
+              <th>Rot</th>
+            </tr>
+          </thead>
+          <tbody id="lb-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SECRET ADMIN PASSCODE GATE ==================== -->
+  <div id="admin-gate-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Secret Access">
+    <div class="modal-sheet" style="width:min(340px,100%);">
+      <div class="modal-head">
+        <h2>🔒 Secret Terminal</h2>
+        <button type="button" id="admin-gate-close" class="modal-close">&times;</button>
+      </div>
+      <p style="margin:0;font-size:12.5px;color:var(--ink-2);">Enter secret passcode to unlock Brainrot Admin Panel:</p>
+      <div class="lb-name-row">
+        <input id="admin-pass-input" class="lb-input" type="password" inputmode="text" placeholder="Passcode…" autocomplete="off" />
+        <button type="button" id="admin-pass-submit" class="pill-btn is-gold">Unlock</button>
+      </div>
+      <div id="admin-pass-err" style="font-size:12px;color:#ef4444;min-height:16px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SECRET ADMIN PANEL ==================== -->
+  <div id="admin-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Secret Admin Panel">
+    <div class="modal-sheet" style="width:min(440px,100%);">
+      <div class="modal-head">
+        <h2>👑 Brainrot Admin Panel</h2>
+        <button type="button" id="admin-close-btn" class="modal-close">&times;</button>
+      </div>
+
+      <div class="admin-grid">
+        <button type="button" class="admin-btn" data-admin-cash="10000">+10K Brainrot</button>
+        <button type="button" class="admin-btn" data-admin-cash="1000000">+1M Brainrot</button>
+        <button type="button" class="admin-btn" data-admin-cash="1000000000">+1B Brainrot</button>
+        <button type="button" class="admin-btn" data-admin-cash="1000000000000000">+1Qa Brainrot</button>
+        <button type="button" id="admin-unlock-all" class="admin-btn admin-span2 is-gold" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#111;">⚡ Unlock ALL 50 Brainrots + Peak Overstimulation</button>
+        <button type="button" id="admin-max-widgets" class="admin-btn">📺 Toggle All Widgets</button>
+        <button type="button" id="admin-call-jp" class="admin-btn">🐷 Call John Pork</button>
+        <button type="button" id="admin-five-booms" class="admin-btn admin-span2">💥 Trigger 5 BIG BOOMS</button>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;padding:6px 2px;">
+        <label for="admin-mult-slider" style="font-size:12px;font-weight:700;white-space:nowrap;">Multiplier:</label>
+        <input id="admin-mult-slider" type="range" min="1" max="500" value="1" style="flex:1;" />
+        <span id="admin-mult-val" style="font-family:var(--font-mono);font-size:12px;font-weight:800;min-width:44px;text-align:right;">1×</span>
+      </div>
+
+      <button type="button" id="admin-reset-save" class="admin-btn is-danger">Wipe Save &amp; Restart from White Screen</button>
+    </div>
+  </div>
+
+  <script src="data.js?v=1"></script>
+  <script src="audio.js?v=1"></script>
+  <script src="widgets.js?v=1"></script>
+  <script src="leaderboard.js?v=1"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>
